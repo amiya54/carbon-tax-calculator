@@ -545,7 +545,7 @@ function calculate(){
   if(r.trips>0)html+=detail('主口径每航次成本','¥ '+money(p.amount/r.trips));
   if(r.annualCargo>0)html+=detail('主口径单位货成本','¥ '+(p.amount/r.annualCargo).toFixed(2)+' /t 货');
   html+='</div>';
-  html+='<div class="calc-bar"><button class="btn btn-ghost" onclick="exportImage()">导出结果图片</button><button class="btn btn-ghost" onclick="showPanel(\'history\')">查看本地记录</button></div>';
+  html+='<div class="calc-bar"><button class="btn btn-ghost" onclick="exportCSV()">导出表格 CSV</button><button class="btn btn-ghost" onclick="exportCharts()">导出图表 SVG</button><button class="btn btn-ghost" onclick="showPanel(\'history\')">查看本地记录</button></div>';
 
   document.getElementById('resultCol').innerHTML=html;
   saveRecord(inp,r);
@@ -599,7 +599,7 @@ function chartSensitivity(r,inp){
   h+='</div><div class="chart-note">覆盖排放 '+r.euCoveredCo2.toFixed(0)+' tCO₂ × 缴纳比例 '+(r.euPhase*100).toFixed(0)+'% × 汇率 '+fx.toFixed(2)+'。高亮为当前 EUA 价。价格仅为情景假设，非预测。</div></div>';
   return h;
 }
-function chartFuels(r,inp){
+function fuelRows(r,inp){
   var energy=r.energyMJ;
   var me=r.mainFuelT*1000*getFuel(inp.mainFuelKey).lhv;
   var share=energy>0?me/energy:1;
@@ -612,7 +612,10 @@ function chartFuels(r,inp){
     return o;
   });
   if(!cur)cur=rows[0];
-  var curAmt=cur.rr.primary.amount;
+  return {rows:rows,cur:cur,curAmt:cur.rr.primary.amount};
+}
+function chartFuels(r,inp){
+  var fr=fuelRows(r,inp),rows=fr.rows,curAmt=fr.curAmt;
   var h='<div class="card chart-card"><h3><span class="ico">◫</span>燃料情景对比</h3>';
   h+='<p class="csub">同一年度能量需求，分别以单一燃料供主辅机 · 主口径年度成本（人民币）</p>';
   h+='<div class="twrap"><table class="ftab"><thead><tr><th>燃料方案</th><th>年耗（吨）</th><th>TtW CO₂</th><th>WtW 强度</th><th>主口径成本</th><th>对比现方案</th></tr></thead><tbody>';
@@ -675,84 +678,147 @@ function showPanel(name){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
-/* ============ 导出结果图片 ============ */
-function exportImage(){
+/* ============ 导出表格 CSV ============ */
+function csvEsc(v){v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function csvJoin(rows){return rows.map(function(r){return r.map(csvEsc).join(',')}).join('\r\n')}
+function exportCSV(){
   var r=lastResult;
   if(!r){toast('请先完成一次测算');return}
-  var logoEl=document.querySelector('.hdr-logo');
-  var src=logoEl?logoEl.src:null;
-  var img=new Image();
-  var started=false;
-  function go(logoImg){if(started)return;started=true;drawSummary(r,logoImg)}
-  if(src){img.onload=function(){go(img)};img.onerror=function(){go(null)};img.src=src;setTimeout(function(){go(null)},1500)}
-  else go(null);
-}
-function drawSummary(r,logoImg){
-  var W=1000,H=760,dpr=2;
-  var c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;
-  var x=c.getContext('2d');x.scale(dpr,dpr);
-  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
-  x.fillStyle='#1769e0';x.fillRect(0,0,W,6);
-  var sans='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
-  var y=40;
-  if(logoImg&&logoImg.width){
-    var lh=40,lw=logoImg.width/logoImg.height*lh;
-    if(lw>300){lw=300;lh=lw*logoImg.height/logoImg.width}
-    x.drawImage(logoImg,40,26,lw,lh);y=26+lh+34;
-  }
-  x.fillStyle='#1f2329';x.font='700 28px '+sans;
-  x.fillText('船舶碳税测算 · 结果摘要',40,y);
-  var d=new Date(),pad=function(n){return n<10?'0'+n:''+n};
-  x.fillStyle='#646a73';x.font='400 13px '+sans;
-  x.fillText('生成时间 '+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes()),40,y+26);
   var inp=lastInput||{};
-  var meta1='主机 '+r.mainFuelLabel+' '+r.mainFuelT.toFixed(0)+' t · 辅机 '+r.auxFuelLabel+' '+r.auxFuelT.toFixed(0)+' t';
-  var meta2='TtW CO₂ '+r.co2Ttw.toFixed(0)+' t · WtW CO₂eq '+r.co2eqWtw.toFixed(0)+' t · WtW 强度 '+r.gfi.toFixed(2)+' gCO₂eq/MJ';
-  x.fillStyle='#3a3f45';x.font='400 14px '+sans;
-  x.fillText(meta1,40,y+56);
-  x.fillText(meta2,40,y+80);
-  var by=y+110;
-  var p=r.primary;
-  x.fillStyle='#1769e0';rrectFill(x,40,by,W-80,108,14);
-  x.fillStyle='#ffffff';x.font='400 14px '+sans;
-  x.fillText('主口径：'+p.label+'（年度）',64,by+34);
-  x.font='700 40px '+sans;
-  x.fillText('¥ '+money(p.amount),64,by+80);
-  x.font='400 13px '+sans;x.globalAlpha=.9;
-  x.fillText(p.nativeUnit==='CNY'?'原币 ¥ '+p.nativeAmount.toFixed(0):'原币 '+p.nativeAmount.toFixed(2)+' '+p.nativeUnit,64,by+100);
-  x.globalAlpha=1;
-  var sy=by+140;
-  var colors={euets:'#1769e0',imo:'#b25e09',custom:'#0f7b3f',cea:'#8a9099'};
+  var d=new Date(),pad=function(n){return n<10?'0'+n:''+n};
+  var ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  var out=[];
+  out.push(['船舶碳税测算结果']);
+  out.push(['生成时间',ds+' '+pad(d.getHours())+':'+pad(d.getMinutes())]);
+  out.push([]);
+  out.push(['【输入摘要】']);
+  out.push(['项目','值']);
+  out.push(['主机燃油',r.mainFuelLabel+' '+r.mainFuelT.toFixed(1)+' t']);
+  out.push(['辅机燃油',r.auxFuelLabel+' '+r.auxFuelT.toFixed(1)+' t']);
+  out.push(['TtW CO₂ (t)',r.co2Ttw.toFixed(1)]);
+  out.push(['WtW CO₂eq (t)',r.co2eqWtw.toFixed(1)]);
+  out.push(['WtW 强度 (gCO₂eq/MJ)',r.gfi.toFixed(2)]);
+  out.push(['年度能量 (TJ)',(r.energyMJ/1e6).toFixed(1)]);
+  out.push(['年航次',r.trips]);
+  out.push(['单航次载货 (t)',r.cargoPerTrip]);
+  out.push(['EU 航段',inp.euRoute||'-']);
+  out.push(['EU 年度',inp.euYear||'-']);
+  out.push(['EUA 价 (EUR/t)',inp.euaPrice||'-']);
+  out.push(['免费配额抵扣 (tCO₂)',inp.euFreeAllowance||'0']);
+  out.push([]);
+  out.push(['【四口径年度成本】']);
+  out.push(['口径','适用','年度成本 (CNY)','原币金额','原币单位','计算式']);
+  r.routes.forEach(function(rt){
+    out.push([rt.label,rt.applicable?'是':'否',rt.amount.toFixed(2),
+      rt.nativeAmount.toFixed(2),rt.nativeUnit,rt.formula||'']);
+  });
+  out.push(['主口径',r.primary.label,'年度成本 (CNY)',r.primary.amount.toFixed(2)]);
+  out.push([]);
+  out.push(['【口径参数明细】']);
+  r.routes.forEach(function(rt){
+    out.push([rt.label+(rt.applicable?'':'（不适用）')]);
+    (rt.rows||[]).forEach(function(row){out.push([row[0],row[1]])});
+    if(rt.note)out.push(['说明',rt.note]);
+    out.push([]);
+  });
+  var fr=fuelRows(r,inp);
+  out.push(['【燃料情景对比】（同一年度能量需求 · 主口径成本）']);
+  out.push(['燃料方案','年耗 (t)','TtW CO₂ (t)','WtW 强度 (g/MJ)','主口径成本 (CNY)','对比现方案 (%)','差额 (CNY)']);
+  fr.rows.forEach(function(o){
+    var p=o.rr.primary,d2=p.amount-fr.curAmt;
+    var pct=fr.curAmt>0?d2/fr.curAmt*100:0;
+    out.push([o.f.label,(o.mt+o.at).toFixed(1),o.rr.co2Ttw.toFixed(1),
+      o.f.wtw.toFixed(2),p.amount.toFixed(2),o.isCur?'基准':pct.toFixed(1)+'%',d2.toFixed(2)]);
+  });
+  out.push([]);
+  out.push(['免责声明','本工具为内部预研估算，非核查报告或履约申报结果；法规状态与碳价随政策、市场变化，使用前请核对最新官方文本与成交价。']);
+  var csv='\uFEFF'+csvJoin(out);
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob),a2=document.createElement('a');
+  a2.href=url;a2.download='carbon-tax-tables-'+ds+'.csv';a2.click();
+  setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  toast('表格已导出（Excel 可直接打开）');
+}
+
+/* ============ 导出图表 SVG ============ */
+function exportCharts(){
+  var r=lastResult;
+  if(!r){toast('请先完成一次测算');return}
+  var inp=lastInput||{};
+  var W=900,LH=58,LW=150,BW=520,COLORS={euets:'#1769e0',imo:'#b25e09',custom:'#0f7b3f',cea:'#8a9099'};
+  var GRAY='#8a9099',TRACK='#eef0f2',DARK='#1f2329',SUB='#646a73';
+  var s=[],y=0;
+  function esc2(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  function text(x,yy,t,size,color,weight,anchor){s.push('<text x="'+x+'" y="'+yy+'" font-size="'+size+'" fill="'+color+'"'+(weight?' font-weight="'+weight+'"':'')+(anchor?' text-anchor="'+anchor+'"':'')+' font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif">'+esc2(t)+'</text>')}
+  function rect(x,yy,w,h,f,rx){s.push('<rect x="'+x+'" y="'+yy+'" width="'+Math.max(0,w)+'" height="'+h+'" fill="'+f+'" rx="'+(rx||0)+'"/>')}
+  function title(t,sub){text(40,y+28,t,19,DARK,'700');if(sub)text(40,y+50,sub,12,SUB);y+=sub?70:56}
+  function gap(h2){y+=h2}
+
+  s.push('<?xml version="1.0" encoding="UTF-8"?>');
+  s.push('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="__H__" viewBox="0 0 '+W+' __H__">');
+  s.push('<rect x="0" y="0" width="'+W+'" height="__H__" fill="#ffffff"/>');
+  rect(0,0,W,6,'#1769e0');
+  text(40,40,'船舶碳税测算 · 图表',19,DARK,'700');
+  var d=new Date(),pad=function(n){return n<10?'0'+n:''+n};
+  text(40,62,'生成时间 '+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' · 内部预研估算',12,SUB);
+  y=92;
+
+  /* 图1：四口径条形图 */
+  title('一、四口径年度成本对比','折合人民币 · 条形按最大值归一');
   var max=0;r.routes.forEach(function(rt){if(rt.amount>max)max=rt.amount});
   if(max<=0)max=1;
   r.routes.forEach(function(rt,i){
-    var yy=sy+i*46;
-    x.fillStyle=rt.applicable?'#3a3f45':'#8a9099';x.font='400 13px '+sans;
-    x.fillText(rt.label,40,yy+16);
-    x.fillStyle='#f0f1f2';rrectFill(x,300,yy,430,22,6);
-    x.fillStyle=colors[rt.key]||'#1769e0';rrectFill(x,300,yy,Math.max(4,rt.amount/max*430),22,6);
-    x.fillStyle=rt.applicable?'#1f2329':'#8a9099';x.font='700 14px '+sans;
-    x.fillText(rt.applicable?'¥ '+money(rt.amount):'不适用',744,yy+16);
+    var yy=y+i*LH,na=!rt.applicable;
+    text(40,yy+22,rt.label,13,na?GRAY:DARK);
+    rect(40+LW,yy+6,BW,20,TRACK,5);
+    if(rt.amount>0)rect(40+LW,yy+6,rt.amount/max*BW,20,COLORS[rt.key]||'#1769e0',5);
+    text(40+LW+BW+16,yy+22,na?'不适用':'¥'+money(rt.amount),13,na?GRAY:DARK,'700');
   });
-  var fy=sy+r.routes.length*46+18;
-  x.strokeStyle='#e5e8eb';x.beginPath();x.moveTo(40,fy);x.lineTo(W-40,fy);x.stroke();
-  x.fillStyle='#646a73';x.font='400 12px '+sans;
-  wrapText(x,'本工具为内部预研估算，非核查报告或履约申报结果；法规状态与碳价随政策、市场变化，使用前请核对最新官方文本与成交价。',40,fy+24,W-80,20);
-  var url=c.toDataURL('image/png');
-  var a=document.createElement('a');a.href=url;a.download='carbon-tax-summary-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.png';a.click();
-  toast('结果图片已导出');
-}
-function rrectFill(x,x0,y0,w,h,r){
-  x.beginPath();x.moveTo(x0+r,y0);x.arcTo(x0+w,y0,x0+w,y0+h,r);x.arcTo(x0+w,y0+h,x0,y0+h,r);x.arcTo(x0,y0+h,x0,y0,r);x.arcTo(x0,y0,x0+w,y0,r);x.closePath();x.fill();
-}
-function wrapText(x,text,x0,y0,maxW,lh){
-  var chars=text.split(''),line='',yy=y0;
-  for(var i=0;i<chars.length;i++){
-    var t=line+chars[i];
-    if(x.measureText(t).width>maxW){x.fillText(line,x0,yy);line=chars[i];yy+=lh}
-    else line=t;
+  y+=r.routes.length*LH+8;
+  text(40,y+14,'「不适用」= 当前航段不在该口径覆盖范围；CEA 仅作价格量级参照。',11,GRAY);gap(38);
+
+  /* 图2：GFI 对标 */
+  title('二、WtW 碳强度对标（GFI）','单位 gCO₂eq/MJ · 强度越低越好');
+  var base=r.imoBase,tgt=r.gfiTarget,act=r.gfi,scale=Math.max(base,tgt,act)*1.12;
+  function pct(v){return Math.max(0,Math.min(100,v/scale*100))}
+  [['实际强度',act,act>tgt?'#c53030':'#0f7b3f'],['所选目标',tgt,'#1769e0'],['IMO 基线',base,GRAY]].forEach(function(g,i){
+    var yy=y+i*LH;
+    text(40,yy+22,g[0],13,DARK);
+    rect(40+LW,yy+6,BW,20,TRACK,5);
+    rect(40+LW,yy+6,Math.max(4,g[1]/scale*BW),20,g[2],5);
+    rect(40+LW+pct(base)/100*BW-1.5,yy+2,3,28,DARK,1.5);
+    text(40+LW+BW+16,yy+22,g[1].toFixed(2),13,DARK,'700');
+  });
+  y+=3*LH+8;
+  text(40,y+14,'竖线为 IMO 基线 '+base.toFixed(1)+'；实际值高于目标 → IMO 赤字（需购补救单位）。',11,GRAY);gap(38);
+
+  /* 图3：EUA 敏感性 */
+  if(r.euCoveredCo2>0){
+    title('三、EUA 碳价敏感性','仅变 EUA 价，其余按当前输入 · EU ETS 年度应缴（人民币）');
+    var cur=num(inp.euaPrice,84),fx=num(inp.eurCny,7.22),pts=[40,60,84,100,120,150];
+    if(pts.indexOf(cur)<0)pts.push(cur);
+    pts.sort(function(a,b){return a-b});
+    var smax=0;pts.forEach(function(p){var v=r.euCoveredCo2*r.euPhase*p*fx;if(v>smax)smax=v});
+    pts.forEach(function(p,i){
+      var v=r.euCoveredCo2*r.euPhase*p*fx,yy=y+i*LH,hi=Math.abs(p-cur)<.01;
+      text(40,yy+22,'€'+p+'/t',13,hi?'#1769e0':DARK,hi?'700':'400');
+      rect(40+LW,yy+6,BW,20,TRACK,5);
+      rect(40+LW,yy+6,Math.max(4,v/smax*BW),20,hi?'#1769e0':'#a8c4ea',5);
+      text(40+LW+BW+16,yy+22,'¥'+money(v),13,hi?'#1769e0':DARK,hi?'700':'400');
+    });
+    y+=pts.length*LH+8;
+    text(40,y+14,'覆盖排放 '+r.euCoveredCo2.toFixed(0)+' tCO₂ × 缴纳比例 '+(r.euPhase*100).toFixed(0)+'% × 汇率 '+fx.toFixed(2)+'；高亮为当前 EUA 价，仅为情景假设非预测。',11,GRAY);gap(38);
+  }else{
+    title('三、EUA 碳价敏感性','当前航段不在 EU ETS 覆盖范围，敏感性图不适用');
   }
-  if(line)x.fillText(line,x0,yy);
+  text(40,y+18,'本工具为内部预研估算，非核查报告或履约申报结果；使用前请核对最新官方文本与成交价。',11,GRAY);
+  y+=46;
+  var svg=s.join('\n').replace(/__H__/g,Math.ceil(y));
+  var blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+  var url=URL.createObjectURL(blob),a2=document.createElement('a');
+  a2.href=url;a2.download='carbon-tax-charts-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.svg';a2.click();
+  setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  toast('图表已导出（SVG 矢量图）');
 }
 var toastTimer=null;
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
