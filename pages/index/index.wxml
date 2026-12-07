@@ -1,0 +1,139 @@
+<view class="page">
+    <view class="hero">
+        <text class="eyebrow">CARBON COST ESTIMATOR</text>
+        <text class="title">{{title}}</text>
+        <text class="subtitle">{{subtitle}}</text>
+    </view>
+
+    <view class="form-card">
+        <view class="error-banner" wx:if="{{formError !== ''}}">
+            <text class="error-message">{{formError}}</text>
+        </view>
+
+        <text class="section-title">1. 年度燃油消耗（联动数据源）</text>
+        <view class="field-grid">
+            <view class="field-card">
+                <text class="field-label">主机燃油消耗（吨/年） <text class="required">*</text></text>
+                <input class="field-input" type="number" placeholder="例如 5200" value="{{form.mainFuelT}}" data-field="mainFuelT" bindinput="handleInput" />
+                <text class="field-error" wx:if="{{errors.mainFuelT}}">{{errors.mainFuelT}}</text>
+            </view>
+            <view class="field-card">
+                <text class="field-label">主机燃料类型</text>
+                <picker mode="selector" range="{{fuelList}}" range-key="label" value="{{mainFuelIndex}}" data-which="mainFuel" bindchange="onPicker">
+                    <view class="picker-value">{{fuelList[mainFuelIndex].label}}</view>
+                </picker>
+            </view>
+            <view class="field-card">
+                <text class="field-label">辅机燃油消耗（吨/年）</text>
+                <input class="field-input" type="number" placeholder="例如 400" value="{{form.auxFuelT}}" data-field="auxFuelT" bindinput="handleInput" />
+            </view>
+            <view class="field-card">
+                <text class="field-label">辅机燃料类型</text>
+                <picker mode="selector" range="{{fuelList}}" range-key="label" value="{{auxFuelIndex}}" data-which="auxFuel" bindchange="onPicker">
+                    <view class="picker-value">{{fuelList[auxFuelIndex].label}}</view>
+                </picker>
+            </view>
+        </view>
+        <text class="hint">燃油量来自年报或航次台账即可；CF / LHV / WtW 强度随燃料类型自动匹配。</text>
+
+        <view class="divider"></view>
+        <text class="section-title">2. EU ETS 航运参数</text>
+        <view class="field-grid">
+            <view class="field-card">
+                <text class="field-label">航段类型</text>
+                <picker mode="selector" range="{{routeLabels}}" value="{{routeIndex}}" data-which="route" bindchange="onPicker">
+                    <view class="picker-value">{{routeLabels[routeIndex]}}</view>
+                </picker>
+            </view>
+            <view class="field-card">
+                <text class="field-label">缴纳年度</text>
+                <picker mode="selector" range="{{years}}" value="{{yearIndex}}" data-which="year" bindchange="onPicker">
+                    <view class="picker-value">{{form.euYear}} 年</view>
+                </picker>
+            </view>
+            <view class="field-card">
+                <text class="field-label">EUA 碳价（EUR/t）</text>
+                <input class="field-input" type="digit" value="{{form.euaPrice}}" data-field="euaPrice" bindinput="handleInput" />
+                <text class="field-error" wx:if="{{errors.euaPrice}}">{{errors.euaPrice}}</text>
+            </view>
+            <view class="field-card">
+                <text class="field-label">汇率（CNY/EUR）</text>
+                <input class="field-input" type="digit" value="{{form.eurCny}}" data-field="eurCny" bindinput="handleInput" />
+            </view>
+        </view>
+
+        <view class="divider"></view>
+        <text class="section-title">3. IMO 净零框架参数</text>
+        <view class="field-grid">
+            <view class="field-card">
+                <text class="field-label">对照目标</text>
+                <picker mode="selector" range="{{imoTargets}}" range-key="label" value="{{imoTargetIndex}}" data-which="imoTarget" bindchange="onPicker">
+                    <view class="picker-value">{{imoTargets[imoTargetIndex].label}}</view>
+                </picker>
+            </view>
+            <view class="field-card">
+                <text class="field-label">自定义目标（gCO₂eq/MJ）</text>
+                <input class="field-input" type="digit" value="{{form.imoCustomGfi}}" data-field="imoCustomGfi" bindinput="handleInput" />
+            </view>
+            <view class="field-card">
+                <text class="field-label">Tier1 补救价（USD/t）</text>
+                <input class="field-input" type="digit" value="{{form.tier1Price}}" data-field="tier1Price" bindinput="handleInput" />
+            </view>
+            <view class="field-card">
+                <text class="field-label">Tier2 补救价（USD/t）</text>
+                <input class="field-input" type="digit" value="{{form.tier2Price}}" data-field="tier2Price" bindinput="handleInput" />
+            </view>
+            <view class="field-card">
+                <text class="field-label">汇率（CNY/USD）</text>
+                <input class="field-input" type="digit" value="{{form.usdCny}}" data-field="usdCny" bindinput="handleInput" />
+            </view>
+        </view>
+        <text class="hint">Tier1 / Tier2 价格为草案值，可能变化；自定义目标仅在对照目标选「自定义」时生效。</text>
+
+        <view class="divider"></view>
+        <text class="section-title">4. 自定义碳价 / 中国碳市场</text>
+        <view class="field-grid">
+            <view class="field-card">
+                <text class="field-label">自设碳价</text>
+                <input class="field-input" type="digit" value="{{form.customPrice}}" data-field="customPrice" bindinput="handleInput" />
+            </view>
+            <view class="field-card">
+                <text class="field-label">货币单位</text>
+                <view class="segment">
+                    <view class="segment-item {{customCurrency === 'CNY' ? 'segment-active' : ''}}" data-value="CNY" bindtap="setCustomCurrency">CNY</view>
+                    <view class="segment-item {{customCurrency === 'USD' ? 'segment-active' : ''}}" data-value="USD" bindtap="setCustomCurrency">USD</view>
+                </view>
+            </view>
+            <view class="field-card">
+                <text class="field-label">排放口径</text>
+                <view class="segment">
+                    <view class="segment-item {{customScope === 'ttw' ? 'segment-active' : ''}}" data-value="ttw" bindtap="setCustomScope">TtW CO₂</view>
+                    <view class="segment-item {{customScope === 'wtw' ? 'segment-active' : ''}}" data-value="wtw" bindtap="setCustomScope">WtW CO₂eq</view>
+                </view>
+            </view>
+            <view class="field-card">
+                <text class="field-label">CEA 价格（CNY/t）</text>
+                <input class="field-input" type="digit" value="{{form.ceaPrice}}" data-field="ceaPrice" bindinput="handleInput" />
+            </view>
+        </view>
+
+        <view class="divider"></view>
+        <text class="section-title">5. 摊薄口径（可选）</text>
+        <view class="field-grid">
+            <view class="field-card">
+                <text class="field-label">年航次数</text>
+                <input class="field-input" type="number" value="{{form.tripsPerYear}}" data-field="tripsPerYear" bindinput="handleInput" />
+            </view>
+            <view class="field-card">
+                <text class="field-label">单航次载货量（吨）</text>
+                <input class="field-input" type="number" value="{{form.cargoTonsPerTrip}}" data-field="cargoTonsPerTrip" bindinput="handleInput" />
+            </view>
+        </view>
+        <text class="hint">填写后可折算每航次成本、每吨货成本；留空则结果页不展示这两项。</text>
+
+        <button class="submit-button" bindtap="calculate">测算碳税成本</button>
+        <button class="secondary-button" bindtap="goHistory">本地记录（{{historyCount}}）</button>
+    </view>
+
+    <text class="footer">口径：MEPC.364(79) CF · IMO GFI 基线 93.3 · EU ETS 分阶段比例。法规状态与价格随政策市场变化，本工具仅供内部预研估算，非履约申报结果。</text>
+</view>
