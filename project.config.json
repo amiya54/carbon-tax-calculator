@@ -1,0 +1,23 @@
+{
+  "description": "船舶碳税测算小程序：燃油消耗联动，多口径应缴估算",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "folder",
+        "value": ".workbuddy"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "bundle": false,
+    "es6": true,
+    "minified": true,
+    "postcss": true,
+    "urlCheck": true
+  },
+  "compileType": "miniprogram",
+  "appid": "touristappid",
+  "projectname": "carbon-tax-calculator",
+  "miniprogramRoot": "./"
+}
