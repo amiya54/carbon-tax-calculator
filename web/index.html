@@ -98,11 +98,14 @@ input[type=number]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 
 .routes-title{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 12px}
 .routes-title h2{margin:0;font-size:17px}
 .routes-title span{font-size:12px;color:var(--muted)}
-.route{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+.route{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-bottom:10px}
 .route.primary{border-color:var(--blue);box-shadow:0 0 0 3px rgba(23,105,224,.07)}
 .route .rh{display:flex;align-items:center;gap:8px}
-.route .rh .nm{font-weight:700;font-size:14.5px;flex:1}
-.tag{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.route .rh .nm{font-weight:700;font-size:14.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.route .rh .rh-amt{font-size:20px;font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums;flex-shrink:0}
+.route.na-card .rh .rh-amt{color:var(--faint);font-weight:600;font-size:14px}
+.route .rh-native{font-size:11.5px;color:var(--muted);margin-top:2px}
+.tag{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;flex-shrink:0}
 .tag.p{background:var(--blue-l);color:var(--blue)}
 .tag.na{background:#f2f3f5;color:var(--faint)}
 .route .amt{display:flex;align-items:baseline;gap:8px;margin:10px 0 14px}
@@ -111,6 +114,16 @@ input[type=number]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 
 .route .amt .native{font-size:12px;color:var(--muted)}
 .kv{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-top:1px solid var(--line-soft);font-size:12.5px}
 .kv span:first-child{color:var(--muted)}
+.kv span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+details.rd{margin-top:10px}
+details.rd summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--blue);padding:9px 0 3px;
+  list-style:none;display:flex;align-items:center;gap:6px;user-select:none}
+details.rd summary::-webkit-details-marker{display:none}
+details.rd summary::before{content:'▸';font-size:11px;color:var(--faint);transition:transform .15s}
+details.rd[open] summary::before{transform:rotate(90deg)}
+details.rd summary:hover{color:var(--blue-d)}
+details.rd .rd-body{padding-top:4px}
+details.rd .rd-body .kv:first-child{border-top:1px dashed var(--line-soft)}
 .formula{margin-top:10px;background:var(--bg);border-radius:9px;padding:10px 12px;font-size:11.5px;color:#4e5359;line-height:1.6}
 .formula b{display:block;color:var(--ink);margin-bottom:2px}
 .rnote{font-size:11.5px;color:var(--amber);margin-top:10px;line-height:1.6}
@@ -137,7 +150,7 @@ input[type=number]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 
 .gauge .gv{width:92px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;flex-shrink:0}
 .gauge .mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
 .gauge .scale{display:flex;justify-content:space-between;margin-left:92px;margin-right:92px;font-size:10px;color:var(--faint);margin-top:4px}
-.sens{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px}
+.sens{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:6px}
 .sens .s{background:var(--bg);border-radius:9px;padding:9px 6px;text-align:center}
 .sens .sp{font-size:10.5px;color:var(--muted)}
 .sens .sv{font-size:13px;font-weight:700;margin-top:3px}
@@ -545,27 +558,27 @@ function calculate(){
   html+='<div class="row"><span>强度差额折算</span><b>'+Math.abs(imo.deficit).toFixed(0)+' tCO₂eq</b></div>';
   html+='<div class="fine">盈余单位能否变现取决于最终文本与 Fund 机制，账面价值仅作上界情景。</div></div>';
 
-  html+='<div class="routes-title"><h2>四种口径对比</h2><span>年度口径 · 人民币折算</span></div>';
+  html+='<div class="routes-title"><h2>四种口径对比</h2><span>年度口径 · 人民币折算 · 点「明细」看参数</span></div>';
   r.routes.forEach(function(x){
-    html+='<div class="route'+(x.key===p.key?' primary':'')+'">';
+    var isP=x.key===p.key;
+    html+='<div class="route'+(isP?' primary':'')+(x.applicable?'':' na-card')+'">';
     html+='<div class="rh"><span class="nm">'+esc(x.label)+'</span>';
-    if(x.key===p.key)html+='<span class="tag p">主口径</span>';
+    if(isP)html+='<span class="tag p">主口径</span>';
     if(!x.applicable)html+='<span class="tag na">不适用</span>';
-    html+='</div>';
-    html+='<div class="amt"><span class="cur">¥</span><span class="v">'+money(x.amount)+'</span>'+
-      '<span class="native">'+(x.nativeUnit==='CNY'?'¥ '+x.nativeAmount.toFixed(0):x.nativeAmount.toFixed(2)+' '+x.nativeUnit)+'</span></div>';
-    x.rows.forEach(function(kv){html+='<div class="kv"><span>'+esc(kv[0])+'</span><span>'+esc(kv[1])+'</span></div>'});
+    html+='<span class="rh-amt">'+(x.applicable?'¥'+money(x.amount):'—')+'</span></div>';
+    var keyRows=x.rows.slice(0,isP?3:2),restRows=x.rows.slice(isP?3:2);
+    keyRows.forEach(function(kv){html+='<div class="kv"><span>'+esc(kv[0])+'</span><span>'+esc(kv[1])+'</span></div>'});
+    html+='<div class="rh-native">'+(x.nativeUnit==='CNY'?'原币 ¥ '+x.nativeAmount.toFixed(0):'原币 '+x.nativeAmount.toFixed(2)+' '+x.nativeUnit)+'</div>';
+    html+='<details class="rd'+(isP?' open-p':'')+'"'+(isP?' open':'')+'><summary>明细：参数 · 计算式 · 说明</summary><div class="rd-body">';
+    restRows.forEach(function(kv){html+='<div class="kv"><span>'+esc(kv[0])+'</span><span>'+esc(kv[1])+'</span></div>'});
     html+='<div class="formula"><b>计算式</b>'+esc(x.formula)+'</div>';
-    html+='<div class="rnote">'+esc(x.note)+'</div></div>';
+    html+='<div class="rnote">'+esc(x.note)+'</div></div></details></div>';
   });
 
-  html+='<div class="details"><h2 style="margin-bottom:10px">计算输入与中间量</h2>';
+  html+='<div class="details"><h2 style="margin-bottom:10px">计算输入与单位成本</h2>';
   html+=detail('主机燃油',r.mainFuelT.toFixed(0)+' t（'+r.mainFuelLabel+'）');
   html+=detail('辅机燃油',r.auxFuelT.toFixed(0)+' t（'+r.auxFuelLabel+'）');
-  html+=detail('TtW CO₂',r.co2Ttw.toFixed(1)+' t');
-  html+=detail('WtW CO₂eq',r.co2eqWtw.toFixed(1)+' t');
-  html+=detail('WtW 强度',r.gfi.toFixed(2)+' gCO₂eq/MJ');
-  html+=detail('年航次 / 单航次载货',r.trips.toFixed(0)+' / '+r.cargoPerTrip.toFixed(0)+' t');
+  html+=detail('年航次 / 单航次载货',r.trips.toFixed(0)+' 次 / '+r.cargoPerTrip.toFixed(0)+' t');
   if(r.trips>0)html+=detail('主口径每航次成本','¥ '+money(p.amount/r.trips));
   if(r.annualCargo>0)html+=detail('主口径单位货成本','¥ '+(p.amount/r.annualCargo).toFixed(2)+' /t 货');
   html+='</div>';
