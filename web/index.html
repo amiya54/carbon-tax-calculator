@@ -144,14 +144,38 @@ input[type=number]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 
 .sens .s.hi{background:var(--blue-l)}
 .sens .s.hi .sv{color:var(--blue)}
 .chart-note{font-size:11px;color:var(--faint);line-height:1.6;margin-top:12px}
-.twrap{overflow-x:auto}
-.ftab{width:100%;border-collapse:collapse;font-size:12px}
-.ftab th{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;white-space:nowrap}
-.ftab td{padding:8px 7px;border-bottom:1px solid var(--line-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ftab tr.cur td{background:var(--blue-l)}
-.ftab td .fm{font-weight:700}
-.delta{font-size:11px}
+/* tables */
+.twrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.ftab{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.ftab th{
+  text-align:right;padding:12px 14px;border-bottom:1px solid #dbe6f5;
+  background:linear-gradient(180deg,#f3f7fd,#eaf2ff);color:#31445e;
+  font-weight:700;white-space:nowrap;font-size:12px;letter-spacing:.1px;
+}
+.ftab th:first-child{text-align:left;border-top-left-radius:12px}
+.ftab th:last-child{border-top-right-radius:12px}
+.ftab td{padding:12px 14px;border-bottom:1px solid var(--line-soft);white-space:nowrap;
+  text-align:right;font-variant-numeric:tabular-nums;color:#2d333a}
+.ftab td:first-child{text-align:left;font-weight:600;color:var(--ink)}
+.ftab tbody tr:last-child td{border-bottom:0}
+.ftab tbody tr{transition:background .12s}
+.ftab tbody tr:hover td{background:#f7faff}
+.ftab tr.cur td{background:var(--blue-l)!important;border-bottom-color:#d7e5fb}
+.ftab tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.ftab td .fm{font-weight:700;color:var(--blue-d)}
+.ftab .fuel-name{display:inline-flex;align-items:center;gap:7px}
+.cur-tag{display:inline-block;padding:1px 6px;border-radius:999px;background:var(--blue);color:#fff;
+  font-size:9.5px;font-weight:700;line-height:1.5;vertical-align:1px}
+.delta{display:inline-block;min-width:74px;font-size:11px;font-weight:600}
 .delta.dn{color:var(--green)}.delta.up{color:var(--red)}
+.table-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:10.5px;color:var(--faint)}
+.table-legend span{display:inline-flex;align-items:center;gap:5px}
+.table-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--blue-l);border:1px solid #bcd3f7}
+.table-legend .dot-up{background:#fff0ef;border-color:#f3c1bd}.table-legend .dot-dn{background:#e7f6ec;border-color:#b8e0c6}
+@media(max-width:640px){
+  .ftab{font-size:11.5px}
+  .ftab th,.ftab td{padding:10px 11px}
+}
 @media(max-width:520px){.gauge .gv{width:74px;font-size:11px}.gauge .gl{width:66px;font-size:11px}.gauge .scale{margin-left:66px;margin-right:74px}}
 
 /* details & footer */
@@ -545,7 +569,7 @@ function calculate(){
   if(r.trips>0)html+=detail('主口径每航次成本','¥ '+money(p.amount/r.trips));
   if(r.annualCargo>0)html+=detail('主口径单位货成本','¥ '+(p.amount/r.annualCargo).toFixed(2)+' /t 货');
   html+='</div>';
-  html+='<div class="calc-bar"><button class="btn btn-ghost" onclick="exportCSV()">导出表格 CSV</button><button class="btn btn-ghost" onclick="exportCharts()">导出图表 SVG</button><button class="btn btn-ghost" onclick="showPanel(\'history\')">查看本地记录</button></div>';
+  html+='<div class="calc-bar"><button class="btn btn-ghost" onclick="exportExcel()">导出 Excel 表格</button><button class="btn btn-ghost" onclick="exportCSV()">导出 CSV 数据</button><button class="btn btn-ghost" onclick="exportCharts()">导出图表 SVG</button><button class="btn btn-ghost" onclick="showPanel(\'history\')">查看本地记录</button></div>';
 
   document.getElementById('resultCol').innerHTML=html;
   saveRecord(inp,r);
@@ -622,7 +646,7 @@ function chartFuels(r,inp){
   rows.forEach(function(o){
     var p=o.rr.primary,d=o.rr.primary.amount-curAmt;
     var pct=curAmt>0?d/curAmt*100:0;
-    h+='<tr'+(o.isCur?' class="cur"':'')+'><td>'+esc(o.f.label)+'</td>';
+    h+='<tr'+(o.isCur?' class="cur"':'')+'><td><span class="fuel-name">'+esc(o.f.label)+(o.isCur?'<span class="cur-tag">当前</span>':'')+'</span></td>';
     h+='<td>'+(o.mt+o.at).toFixed(0)+'</td>';
     h+='<td>'+o.rr.co2Ttw.toFixed(0)+' t</td>';
     h+='<td>'+o.f.wtw.toFixed(1)+' g/MJ</td>';
@@ -630,6 +654,7 @@ function chartFuels(r,inp){
     h+='<td>'+(o.isCur?'<span class="delta">基准</span>':'<span class="delta '+(d<=0?'dn':'up')+'">'+(d>0?'+':'')+pct.toFixed(0)+'%（'+(d>0?'+':'')+money(d)+'）</span>')+'</td></tr>';
   });
   h+='</tbody></table></div>';
+  h+='<div class="table-legend"><span><i></i>当前方案</span><span><i class="dot-up"></i>成本高于现方案</span><span><i class="dot-dn"></i>成本低于现方案</span></div>';
   h+='<div class="chart-note">年耗 = 同一能量需求 ÷ 各燃料低热值；主口径按当前航段与价格假设（EU ETS 不适用时自动取 IMO）。燃料采购价差、加注可得性与认证路径未计入，此处仅比较碳成本口径。</div></div>';
   return h;
 }
@@ -738,6 +763,98 @@ function exportCSV(){
   a2.href=url;a2.download='carbon-tax-tables-'+ds+'.csv';a2.click();
   setTimeout(function(){URL.revokeObjectURL(url)},1000);
   toast('表格已导出（Excel 可直接打开）');
+}
+
+/* ============ 导出 Excel 表格（SpreadsheetML，带样式） ============ */
+function exportExcel(){
+  var r=lastResult;
+  if(!r){toast('请先完成一次测算');return}
+  var inp=lastInput||{};
+  var d=new Date(),pad=function(n){return n<10?'0'+n:''+n};
+  var ds=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  var x=[];
+  function xe(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function C(v,style,type){
+    var st=style?' ss:StyleID="'+style+'"':'';
+    var tp=type||'String';
+    return '<Cell'+st+'><Data ss:Type="'+tp+'">'+(tp==='Number'?v:xe(v))+'</Data></Cell>';
+  }
+  function R(cells,style,height){
+    return '<Row'+(height?' ss:Height="'+height+'"':'')+'>'+cells.join('')+'</Row>';
+  }
+  function Section(t){return R([C(t,'Section')]);}
+  x.push('<?xml version="1.0" encoding="UTF-8"?>');
+  x.push('<?mso-application progid="Excel.Sheet"?>');
+  x.push('<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">');
+  x.push('<Styles>');
+  x.push('<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="微软雅黑" ss:Size="10"/></Style>');
+  x.push('<Style ss:ID="Title"><Alignment ss:Vertical="Center"/><Font ss:FontName="微软雅黑" ss:Size="16" ss:Bold="1" ss:Color="#1F2329"/></Style>');
+  x.push('<Style ss:ID="Section"><Interior ss:Color="#1769E0"/><Font ss:FontName="微软雅黑" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1769E0"/></Borders></Style>');
+  x.push('<Style ss:ID="Header"><Interior ss:Color="#EAF2FF"/><Font ss:FontName="微软雅黑" ss:Size="10" ss:Bold="1" ss:Color="#31445E"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BBD2F2"/></Borders></Style>');
+  x.push('<Style ss:ID="Cell"><Font ss:FontName="微软雅黑" ss:Size="10" ss:Color="#2D333A"/><Alignment ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#EEF0F2"/></Borders></Style>');
+  x.push('<Style ss:ID="Label"><Font ss:FontName="微软雅黑" ss:Size="10" ss:Bold="1" ss:Color="#1F2329"/><Interior ss:Color="#F7F9FC"/><Alignment ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#EEF0F2"/></Borders></Style>');
+  x.push('<Style ss:ID="Num"><Font ss:FontName="微软雅黑" ss:Size="10" ss:Color="#2D333A"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#EEF0F2"/></Borders></Style>');
+  x.push('<Style ss:ID="Money"><Font ss:FontName="微软雅黑" ss:Size="10" ss:Bold="1" ss:Color="#0B47A8"/><NumberFormat ss:Format="¥#,##0.00"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#EEF0F2"/></Borders></Style>');
+  x.push('<Style ss:ID="Current"><Interior ss:Color="#EAF2FF"/><Font ss:FontName="微软雅黑" ss:Size="10" ss:Color="#0B47A8"/><Alignment ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D7E5FB"/></Borders></Style>');
+  x.push('<Style ss:ID="CurrentNum"><Interior ss:Color="#EAF2FF"/><Font ss:FontName="微软雅黑" ss:Size="10" ss:Bold="1" ss:Color="#0B47A8"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D7E5FB"/></Borders></Style>');
+  x.push('<Style ss:ID="Note"><Font ss:FontName="微软雅黑" ss:Size="9" ss:Color="#8A9099" ss:Italic="1"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>');
+  x.push('</Styles>');
+  x.push('<Worksheet ss:Name="碳税测算结果"><Table>');
+  x.push('<Column ss:Width="150"/><Column ss:Width="110"/><Column ss:Width="110"/><Column ss:Width="120"/><Column ss:Width="120"/><Column ss:Width="110"/><Column ss:Width="120"/>');
+  x.push(R([C('船舶碳税测算 · 结果表格','Title')],null,32));
+  x.push(R([C('生成时间 '+ds+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' · 内部预研估算','Note')]));
+  x.push(R([]));
+  x.push(Section('一、输入摘要'));
+  x.push(R([C('项目','Header'),C('值','Header')]));
+  var inputRows=[
+    ['主机燃油',r.mainFuelLabel+' '+r.mainFuelT.toFixed(1)+' t'],
+    ['辅机燃油',r.auxFuelLabel+' '+r.auxFuelT.toFixed(1)+' t'],
+    ['TtW CO₂（t）',r.co2Ttw.toFixed(1)],
+    ['WtW CO₂eq（t）',r.co2eqWtw.toFixed(1)],
+    ['WtW 强度（gCO₂eq/MJ）',r.gfi.toFixed(2)],
+    ['年度能量（TJ）',(r.energyMJ/1e6).toFixed(1)],
+    ['年航次 / 单航次载货（t）',r.trips+' / '+r.cargoPerTrip],
+    ['EU 航段 / 年度',inp.euRoute+' / '+inp.euYear],
+    ['EUA 价（EUR/t）',inp.euaPrice],
+    ['免费配额抵扣（tCO₂）',inp.euFreeAllowance||'0']
+  ];
+  inputRows.forEach(function(a){x.push(R([C(a[0],'Label'),C(a[1],'Cell')]))});
+  x.push(R([]));
+  x.push(Section('二、四口径年度成本'));
+  x.push(R([C('口径','Header'),C('适用','Header'),C('年度成本（CNY）','Header'),C('原币金额','Header'),C('原币单位','Header'),C('计算式','Header'),C('备注','Header')],null,28));
+  r.routes.forEach(function(rt){
+    x.push(R([C(rt.label,'Label'),C(rt.applicable?'是':'否','Cell'),C(rt.amount,'Money','Number'),
+      C(rt.nativeAmount,'Num','Number'),C(rt.nativeUnit,'Cell'),C(rt.formula||'','Cell'),C(rt.note||'','Cell')],null,36));
+  });
+  x.push(R([C('主口径','Label'),C(r.primary.label,'Cell'),C(r.primary.amount,'Money','Number')]));
+  x.push(R([]));
+  x.push(Section('三、口径参数明细'));
+  r.routes.forEach(function(rt){
+    x.push(R([C(rt.label+(rt.applicable?'':'（不适用）'),'Label')],null,24));
+    (rt.rows||[]).forEach(function(row){x.push(R([C(row[0],'Cell'),C(row[1],'Cell')]))});
+    if(rt.note)x.push(R([C('说明','Label'),C(rt.note,'Note')],null,30));
+    x.push(R([]));
+  });
+  x.push(Section('四、燃料情景对比（同一年度能量需求）'));
+  x.push(R([C('燃料方案','Header'),C('年耗（t）','Header'),C('TtW CO₂（t）','Header'),C('WtW 强度（g/MJ）','Header'),C('主口径成本（CNY）','Header'),C('对比现方案（%）','Header'),C('差额（CNY）','Header')],null,30));
+  var fr=fuelRows(r,inp);
+  fr.rows.forEach(function(o){
+    var p=o.rr.primary,d2=p.amount-fr.curAmt,pct=fr.curAmt>0?d2/fr.curAmt*100:0;
+    var st=o.isCur?'Current':'Cell',nt=o.isCur?'CurrentNum':'Num';
+    x.push(R([C(o.f.label+(o.isCur?'（当前）':''),st),C((o.mt+o.at).toFixed(1),nt,'Number'),
+      C(o.rr.co2Ttw.toFixed(1),nt,'Number'),C(o.f.wtw.toFixed(2),nt,'Number'),C(p.amount,o.isCur?'Money':'Num','Number'),
+      C(o.isCur?0:pct.toFixed(1),nt,'Number'),C(d2.toFixed(2),nt,'Number')],null,24));
+  });
+  x.push(R([]));
+  x.push(R([C('说明：年耗 = 同一能量需求 ÷ 各燃料低热值；主口径按当前航段与价格假设（EU ETS 不适用时自动取 IMO）。燃料采购价差、加注可得性与认证路径未计入，此处仅比较碳成本口径。','Note')],null,34));
+  x.push(R([C('免责声明：本工具为内部预研估算，非核查报告或履约申报结果；法规状态与碳价随政策、市场变化，使用前请核对最新官方文本与成交价。','Note')],null,34));
+  x.push('</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet>');
+  x.push('</Workbook>');
+  var blob=new Blob([x.join('\n')],{type:'application/vnd.ms-excel;charset=utf-8'});
+  var url=URL.createObjectURL(blob),a2=document.createElement('a');
+  a2.href=url;a2.download='carbon-tax-report-'+ds+'.xls';a2.click();
+  setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  toast('Excel 表格已导出（带样式）');
 }
 
 /* ============ 导出图表 SVG ============ */
