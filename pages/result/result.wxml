@@ -1,0 +1,99 @@
+<view class="page">
+    <view wx:if="{{!ready}}">
+        <view class="empty-card">
+            <text class="empty-title">暂无结果</text>
+            <text class="muted">{{note}}</text>
+            <button class="primary-button" bindtap="goBack">返回输入页</button>
+        </view>
+    </view>
+
+    <view wx:if="{{ready}}">
+        <view class="hero">
+            <text class="eyebrow">CARBON COST RESULT</text>
+            <text class="title">碳税测算结果</text>
+            <text class="subtitle">{{fuelLine}}</text>
+        </view>
+
+        <view class="summary-card">
+            <text class="summary-label">{{summaryLabel}} · 折合人民币</text>
+            <view class="summary-line">
+                <text class="summary-value">¥ {{primaryAmountText}}</text>
+            </view>
+            <text class="summary-native">原币口径：{{primaryNativeText}}</text>
+            <text class="summary-note">{{primaryNote}}</text>
+        </view>
+
+        <view class="stat-grid">
+            <view class="stat-item">
+                <text class="stat-label">TtW CO₂</text>
+                <text class="stat-value">{{co2TtwText}}</text>
+                <text class="stat-unit">t/年</text>
+            </view>
+            <view class="stat-item">
+                <text class="stat-label">WtW CO₂eq</text>
+                <text class="stat-value">{{co2eqWtwText}}</text>
+                <text class="stat-unit">t/年</text>
+            </view>
+            <view class="stat-item">
+                <text class="stat-label">WtW 强度</text>
+                <text class="stat-value">{{gfiText}}</text>
+                <text class="stat-unit">gCO₂eq/MJ</text>
+            </view>
+            <view class="stat-item">
+                <text class="stat-label">年度能量</text>
+                <text class="stat-value">{{energyText}}</text>
+                <text class="stat-unit">TJ</text>
+            </view>
+        </view>
+
+        <view class="imo-card">
+            <view class="imo-head">
+                <text class="section-title">IMO 净零框架：{{imoBadge}}</text>
+                <text class="badge {{imoBadgeClass}}">{{imoBadge}}</text>
+            </view>
+            <view class="imo-row"><text>强度差额折算</text><text>{{imoDeficitText}}</text></view>
+            <text class="hint">盈余单位能否变现取决于最终文本与 Fund 机制，账面价值仅作上界情景。</text>
+        </view>
+
+        <view class="section-header">
+            <text class="section-title">四种口径对比</text>
+            <text class="muted">均为年度口径，人民币折算</text>
+        </view>
+
+        <view class="route-card {{item.isPrimary ? 'route-primary' : ''}}" wx:for="{{routeCards}}" wx:key="key">
+            <view class="route-head">
+                <text class="route-label">{{item.label}}</text>
+                <text class="tag-primary" wx:if="{{item.isPrimary}}">主口径</text>
+                <text class="tag-na" wx:if="{{item.notApplicable}}">不适用</text>
+            </view>
+            <view class="route-amount">
+                <text class="route-currency">¥</text>
+                <text class="route-value">{{item.amountText}}</text>
+                <text class="route-native">{{item.nativeText}}</text>
+            </view>
+            <view class="route-row" wx:for="{{item.rows}}" wx:for-item="row" wx:key="label">
+                <text>{{row.label}}</text><text>{{row.value}}</text>
+            </view>
+            <view class="route-formula">
+                <text class="formula-label">计算式</text>
+                <text>{{item.formula}}</text>
+            </view>
+            <text class="route-note">{{item.note}}</text>
+        </view>
+
+        <view class="detail-card">
+            <text class="section-title">计算输入与中间量</text>
+            <view class="detail-row" wx:for="{{detailRows}}" wx:key="label">
+                <text>{{item.label}}</text><text>{{item.value}}</text>
+            </view>
+            <view class="detail-row" wx:if="{{perTripText !== ''}}"><text>主口径每航次成本</text><text>{{perTripText}}</text></view>
+            <view class="detail-row" wx:if="{{perTonText !== ''}}"><text>主口径单位货成本</text><text>{{perTonText}}</text></view>
+        </view>
+
+        <text class="footer">{{disclaimer}} 结果已保存到本地记录。</text>
+        <view class="actions">
+            <button class="primary-button" bindtap="goBack">返回修改</button>
+            <button class="secondary-button" bindtap="goHistory">查看本地记录</button>
+        </view>
+    </view>
+</view>
