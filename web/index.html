@@ -816,7 +816,7 @@ function exportExcel(){
     if(selected)opt+='<Selected/>';
     if(freeze>0)opt+='<FreezePanes/><FrozenNoSplit/><SplitHorizontal>'+freeze+'</SplitHorizontal><TopRowBottomPane>'+freeze+'</TopRowBottomPane><ActivePane>2</ActivePane>';
     opt+='</WorksheetOptions>';
-    return o+opt+'</Worksheet>';
+    return o+'</Table>'+opt+'</Worksheet>';
   }
   /* 表1：测算摘要 */
   var s1=[];
