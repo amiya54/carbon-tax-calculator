@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>船舶碳税测算 · 燃油消耗联动</title>
+<style>
+:root{
+  --blue:#1769e0; --blue-d:#0b47a8; --blue-l:#eaf2ff;
+  --ink:#1f2329; --muted:#646a73; --faint:#8a9099;
+  --line:#e5e8eb; --line-soft:#f0f1f2; --bg:#f5f7fa; --card:#fff;
+  --amber:#b25e09; --amber-bg:#fffaf0; --amber-line:#ffe0b2;
+  --green:#0f7b3f; --green-bg:#e7f6ec; --red:#c53030;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:32px 24px 80px}
+
+/* header */
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+  padding-bottom:24px;margin-bottom:28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.4px;color:var(--blue);text-transform:uppercase}
+h1{margin:8px 0 6px;font-size:34px;line-height:1.2;letter-spacing:-.5px}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.hdr-actions{display:flex;gap:10px;flex-shrink:0}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:1fr}}
+
+/* card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-bottom:18px;
+  box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.card h2{margin:0 0 4px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px}
+.card h2 .num{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;
+  border-radius:50%;background:var(--blue-l);color:var(--blue);font-size:12px;font-weight:700}
+.card .desc{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+
+/* form */
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:12.5px;font-weight:600;color:#3a3f45}
+.field .req{color:var(--red)}
+input[type=number],select{width:100%;height:40px;padding:0 11px;border:1px solid #d6d8dc;border-radius:9px;
+  background:#fff;color:var(--ink);font-size:14px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+input[type=number]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(23,105,224,.12)}
+.hint{font-size:12px;color:var(--faint);line-height:1.55;margin-top:8px}
+.seg{display:flex;height:40px;border:1px solid #d6d8dc;border-radius:9px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;color:var(--muted);font-size:12.5px;cursor:pointer;font-family:inherit;
+  border-right:1px solid #e5e8eb;padding:0 4px;transition:.15s}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--blue-l);color:var(--blue);font-weight:700}
+.divider{height:1px;background:var(--line-soft);margin:22px 0}
+
+/* buttons */
+.btn{height:40px;padding:0 18px;border:1px solid transparent;border-radius:9px;font-size:13.5px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-d)}
+.btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{border-color:#c9ced4;background:#fafbfc}
+.btn-sm{height:32px;padding:0 12px;font-size:12.5px}
+.btn-danger{background:#fff1f0;color:var(--red)}
+.calc-bar{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.calc-bar .btn-primary{flex:1;min-width:180px;height:46px;font-size:15px}
+
+/* result */
+.hero-result{background:linear-gradient(135deg,var(--blue),var(--blue-d));color:#fff;border-radius:16px;
+  padding:26px 28px;margin-bottom:18px}
+.hero-result .lbl{font-size:13px;opacity:.9}
+.hero-result .amt{font-size:44px;font-weight:800;line-height:1.15;margin:6px 0 4px;letter-spacing:-1px}
+.hero-result .native{font-size:13px;opacity:.92}
+.hero-result .note{border-top:1px solid rgba(255,255,255,.25);margin-top:16px;padding-top:14px;font-size:12px;opacity:.88;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:620px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px 16px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:25px;font-weight:700;margin-top:4px;line-height:1.2}
+.stat .u{font-size:11px;color:var(--faint)}
+
+/* imo bar */
+.imo{background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:13px;padding:16px 18px;margin-bottom:18px}
+.imo .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.imo .top strong{font-size:14.5px}
+.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:700}
+.badge.warn{background:#fff1e6;color:var(--amber)}
+.badge.good{background:var(--green-bg);color:var(--green)}
+.imo .row{display:flex;justify-content:space-between;margin-top:10px;font-size:13.5px}
+.imo .fine{font-size:11.5px;color:#8a6d3b;margin-top:8px;line-height:1.6}
+
+/* routes */
+.routes-title{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 12px}
+.routes-title h2{margin:0;font-size:17px}
+.routes-title span{font-size:12px;color:var(--muted)}
+.route{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+.route.primary{border-color:var(--blue);box-shadow:0 0 0 3px rgba(23,105,224,.07)}
+.route .rh{display:flex;align-items:center;gap:8px}
+.route .rh .nm{font-weight:700;font-size:14.5px;flex:1}
+.tag{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.tag.p{background:var(--blue-l);color:var(--blue)}
+.tag.na{background:#f2f3f5;color:var(--faint)}
+.route .amt{display:flex;align-items:baseline;gap:8px;margin:10px 0 14px}
+.route .amt .cur{font-size:14px;color:var(--muted)}
+.route .amt .v{font-size:29px;font-weight:800;color:var(--blue)}
+.route .amt .native{font-size:12px;color:var(--muted)}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-top:1px solid var(--line-soft);font-size:12.5px}
+.kv span:first-child{color:var(--muted)}
+.formula{margin-top:10px;background:var(--bg);border-radius:9px;padding:10px 12px;font-size:11.5px;color:#4e5359;line-height:1.6}
+.formula b{display:block;color:var(--ink);margin-bottom:2px}
+.rnote{font-size:11.5px;color:var(--amber);margin-top:10px;line-height:1.6}
+
+/* details & footer */
+.details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.disclaimer{font-size:11.5px;color:var(--faint);line-height:1.75;margin:20px 2px 0}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty .ic{font-size:40px;color:var(--blue);opacity:.5}
+
+/* history */
+.hist-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:#fff}
+.hist-item .h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hist-item .date{font-size:12px;color:var(--faint)}
+.hist-item .del{font-size:12px;color:var(--red);cursor:pointer;border:0;background:none;font-family:inherit}
+.hist-item .b{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
+.hist-item .b .nm{font-size:13px;font-weight:600}
+.hist-item .b .v{font-size:20px;font-weight:700;color:var(--blue)}
+.hist-item .meta{font-size:11.5px;color:var(--muted);margin-top:6px}
+.hidden{display:none!important}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#1f2329;color:#fff;
+  padding:11px 20px;border-radius:9px;font-size:13px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Carbon Cost Estimator</div>
+      <h1>船舶碳税测算</h1>
+      <p class="sub">燃油消耗 → 排放 → 四种口径应缴金额 · 内部预研估算工具</p>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn btn-ghost btn-sm" onclick="showPanel('input')">测算</button>
+      <button class="btn btn-ghost btn-sm" onclick="showPanel('history')">本地记录 <span id="histCount">0</span></button>
+    </div>
+  </header>
+
+  <div id="panel-input">
+    <div class="grid">
+      <!-- 输入列 -->
+      <div>
+        <div class="card">
+          <h2><span class="num">1</span>年度燃油消耗（联动数据源）</h2>
+          <p class="desc">填写年报或航次台账的年度油耗，燃料类型自动匹配 CF / LHV / WtW 强度。</p>
+          <div class="fields">
+            <div class="field">
+              <label>主机燃油消耗（吨/年）<span class="req"> *</span></label>
+              <input type="number" id="mainFuelT" value="5200" min="0" step="any">
+            </div>
+            <div class="field">
+              <label>主机燃料类型</label>
+              <select id="mainFuelKey"></select>
+            </div>
+            <div class="field">
+              <label>辅机燃油消耗（吨/年）</label>
+              <input type="number" id="auxFuelT" value="400" min="0" step="any">
+            </div>
+            <div class="field">
+              <label>辅机燃料类型</label>
+              <select id="auxFuelKey"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">2</span>EU ETS 航运参数</h2>
+          <p class="desc">航段覆盖比例 × 分阶段缴纳比例 × EUA 碳价 × 汇率。</p>
+          <div class="fields">
+            <div class="field full">
+              <label>航段类型</label>
+              <select id="euRoute">
+                <option value="inout">进出欧盟港口（50% 计入）</option>
+                <option value="intra">欧盟港口之间（100% 计入）</option>
+                <option value="other">非欧盟航段（不计入）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>缴纳年度</label>
+              <select id="euYear">
+                <option>2024</option><option>2025</option><option selected>2026</option>
+                <option>2027</option><option>2028</option><option>2029</option><option>2030</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>EUA 碳价（EUR/t）</label>
+              <input type="number" id="euaPrice" value="80" min="0" step="any">
+            </div>
+            <div class="field">
+              <label>汇率（CNY/EUR）</label>
+              <input type="number" id="eurCny" value="7.8" min="0" step="any">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">3</span>IMO 净零框架参数</h2>
+          <p class="desc">GFI 强度差折成赤字/盈余吨数，按 T1/T2 补救单位价估算。</p>
+          <div class="fields">
+            <div class="field full">
+              <label>对照目标</label>
+              <select id="imoTargetKey">
+                <option value="2028">2028 直标（-17%）</option>
+                <option value="2030">2030 直标（-24.5%，线性示意）</option>
+                <option value="2035">2035 直标（-43%）</option>
+                <option value="custom">自定义强度目标</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>自定义目标（gCO₂eq/MJ）</label>
+              <input type="number" id="imoCustomGfi" value="77.44" min="0" step="any">
+            </div>
+            <div class="field">
+              <label>Tier1 补救价（USD/t）</label>
+              <input type="number" id="tier1Price" value="100" min="0" step="any">
+            </div>
+            <div class="field">
+              <label>Tier2 补救价（USD/t）</label>
+              <input type="number" id="tier2Price" value="380" min="0" step="any">
+            </div>
+            <div class="field">
+              <label>汇率（CNY/USD）</label>
+              <input type="number" id="usdCny" value="7.2" min="0" step="any">
+            </div>
+          </div>
+          <p class="hint">Tier1 / Tier2 为草案值，可能变化；自定义目标仅在对照目标选「自定义」时生效。</p>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">4</span>自定义碳价 / 中国碳市场</h2>
+          <div class="fields">
+            <div class="field">
+              <label>自设碳价</label>
+              <input type="number" id="customPrice" value="100" min="0" step="any">
+            </div>
+            <div class="field">
+              <label>货币单位</label>
+              <div class="seg" id="customCurrency">
+                <button type="button" class="on" data-v="CNY">CNY</button>
+                <button type="button" data-v="USD">USD</button>
+              </div>
+            </div>
+            <div class="field full">
+              <label>排放口径</label>
+              <div class="seg" id="customScope">
+                <button type="button" class="on" data-v="ttw">TtW CO₂</button>
+                <button type="button" data-v="wtw">WtW CO₂eq</button>
+              </div>
+            </div>
+            <div class="field full">
+              <label>CEA 价格（CNY/t）</label>
+              <input type="number" id="ceaPrice" value="90" min="0" step="any">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="num">5</span>摊薄口径（可选）</h2>
+          <div class="fields">
+            <div class="field">
+              <label>年航次数</label>
+              <input type="number" id="tripsPerYear" value="5" min="0" step="any">
+            </div>
+            <div class="field">
+              <label>单航次载货量（吨）</label>
+              <input type="number" id="cargoTonsPerTrip" value="180000" min="0" step="any">
+            </div>
+          </div>
+          <p class="hint">填写后可折算每航次成本、每吨货成本；留空 0 则不展示。</p>
+          <div class="calc-bar">
+            <button class="btn btn-primary" onclick="calculate()">测算碳税成本</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结果列 -->
+      <div id="resultCol">
+        <div class="empty">
+          <div class="ic">◔</div>
+          <p>填写左侧燃油消耗与参数后，点击「测算碳税成本」查看四种口径对比。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="panel-history" class="hidden">
+    <div class="card">
+      <h2>本地测算记录</h2>
+      <p class="desc">仅保存在当前浏览器，最多 100 条。可导出为 JSON 供后续归档。</p>
+      <div id="histList"></div>
+      <div class="calc-bar">
+        <button class="btn btn-ghost" onclick="exportRecords()">导出记录 JSON</button>
+        <button class="btn btn-ghost btn-danger" onclick="clearRecords()">清空全部记录</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="disclaimer">
+    口径：MEPC.364(79) CF · IMO GFI 基线 93.3 · EU ETS 分阶段比例。
+    EU ETS 结果未逐船核算免费配额抵扣，为上界估算；IMO 净零框架表决推迟至 2026 年底、最早约 2028 生效；
+    中国碳市场目前不覆盖航运，CEA 仅作参照。法规状态与碳价随政策、市场变化，本工具仅供内部预研估算，非核查报告或履约申报结果。
+  </p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 燃料参数表（与小程序 utils/fuels.js 一致） ============ */
+var FUELS=[
+ {key:'hfo',label:'重油 HFO / VLSFO',cf:3.114,lhv:42.7,wtw:91.6},
+ {key:'lfo',label:'轻油 LFO',cf:3.151,lhv:42.7,wtw:92.0},
+ {key:'mgo',label:'柴油 / MGO / MDO',cf:3.206,lhv:42.7,wtw:93.0},
+ {key:'lng',label:'LNG',cf:2.750,lhv:50.0,wtw:78.0},
+ {key:'lpgp',label:'LPG（丙烷）',cf:3.000,lhv:46.3,wtw:86.0},
+ {key:'lpgb',label:'LPG（丁烷）',cf:3.030,lhv:45.7,wtw:86.0},
+ {key:'ethane',label:'乙烷',cf:2.927,lhv:49.0,wtw:82.0},
+ {key:'methanol',label:'甲醇（天然气制）',cf:1.375,lhv:19.9,wtw:118.0},
+ {key:'greenMethanol',label:'绿色甲醇（生物质/绿氢）',cf:1.375,lhv:19.9,wtw:30.0},
+ {key:'ethanol',label:'乙醇（巴西甘蔗认证）',cf:1.913,lhv:26.8,wtw:35.0}
+];
+var IMO_BASE=93.3;
+var EU_PHASE={2024:.40,2025:.70,2026:1.00,2027:1.00,2028:1.00,2029:1.00,2030:1.00};
+var IMO_TARGETS={2028:.83,2030:.755,2035:.57};
+function getFuel(k){for(var i=0;i<FUELS.length;i++)if(FUELS[i].key===k)return FUELS[i];return FUELS[0]}
+function num(v,f){var n=parseFloat(v);return isNaN(n)?f:n}
+
+/* ============ 计算内核（与小程序 utils/tax.js 一致） ============ */
+function calcTax(i){
+  var mf=getFuel(i.mainFuelKey),af=getFuel(i.auxFuelKey);
+  var mt=num(i.mainFuelT,0),at=num(i.auxFuelT,0);
+  if(mt<0||at<0)return{error:'燃油消耗量不能为负'};
+  if(mt+at<=0)return{error:'请至少填写一项大于 0 的燃油消耗量'};
+  var co2=mt*mf.cf+at*af.cf;
+  var me=mt*1000*mf.lhv,ae=at*1000*af.lhv,energy=me+ae;
+  var wtw=(me*mf.wtw+ae*af.wtw)/1e6;
+  var gfi=energy>0?wtw*1e6/energy:0;
+  var trips=num(i.tripsPerYear,0),cargo=num(i.cargoTonsPerTrip,0),annualCargo=trips*cargo;
+
+  var routeRatio=i.euRoute==='intra'?1:(i.euRoute==='inout'?.5:0);
+  var yr=Math.round(num(i.euYear,2026)),phase=EU_PHASE[yr]!==undefined?EU_PHASE[yr]:1;
+  var eua=num(i.euaPrice,80),fxE=num(i.eurCny,7.8);
+  var euCo2=co2*routeRatio*phase,euPay=euCo2*eua;
+  var eu={key:'euets',label:'EU ETS 航运',amount:euPay*fxE,nativeAmount:euPay,nativeUnit:'EUR',
+    applicable:routeRatio>0,rows:[
+      ['航段覆盖比例',(routeRatio*100).toFixed(0)+'%'],
+      [yr+' 年缴纳比例',(phase*100).toFixed(0)+'%'],
+      ['覆盖排放量',euCo2.toFixed(1)+' tCO₂'],
+      ['EUA 碳价',eua.toFixed(2)+' EUR/t'],
+      ['汇率',fxE.toFixed(2)+' CNY/EUR']],
+    formula:'TtW CO₂ × 航段比例 × 年度缴纳比例 × EUA 价 × 汇率',
+    note:'未逐船核算免费配额抵扣，结果为上界估算；2026 起 CH₄/N₂O 是否计入以当期法规为准。'+(routeRatio===0?' 当前航段不在 EU ETS 覆盖范围，应缴为 0。':'')};
+
+  var tkey=i.imoTargetKey||'2028';
+  var tFactor=IMO_TARGETS[tkey]!==undefined?IMO_TARGETS[tkey]:null;
+  var target=tFactor!==null?IMO_BASE*tFactor:num(i.imoCustomGfi,77.44);
+  var tLabel={2028:'2028 直标（-17%）',2030:'2030 直标（-24.5%，线性示意）',2035:'2035 直标（-43%）',custom:'自定义强度目标'}[tkey]||'2028 直标（-17%）';
+  var delta=gfi-target,imoT=delta*energy/1e6;
+  var t1=num(i.tier1Price,100),t2=num(i.tier2Price,380),fxU=num(i.usdCny,7.2);
+  var imoPay=Math.max(0,imoT)*t1;
+  var imo={key:'imo',label:'IMO 净零框架（GFI）',amount:imoPay*fxU,nativeAmount:imoPay,nativeUnit:'USD',
+    applicable:true,deficit:imoT,isDeficit:imoT>0,rows:[
+      ['实际 WtW 强度',gfi.toFixed(2)+' gCO₂eq/MJ'],
+      [tLabel,target.toFixed(2)+' gCO₂eq/MJ'],
+      ['强度差',(delta>0?'+':'')+delta.toFixed(2)+' g/MJ'],
+      [imoT>0?'赤字量':'盈余量',Math.abs(imoT).toFixed(0)+' tCO₂eq'],
+      ['Tier1 补救价',t1.toFixed(0)+' USD/t'],
+      ['Tier2 补救价',t2.toFixed(0)+' USD/t'],
+      ['汇率',fxU.toFixed(2)+' CNY/USD']],
+    formula:'max(0, 实际 GFI − 目标 GFI) × 年度能量 ÷ 10⁶ × Tier1 价 × 汇率',
+    note:'草案值，可能变化；框架 2025-10 休会未通过，表决推迟至 2026 年底，最早约 2028 生效。盈余单位能否变现取决于最终文本与 Fund 机制。'};
+
+  var cp=num(i.customPrice,100),cc=i.customCurrency==='USD'?'USD':'CNY',cs=i.customScope==='wtw'?'wtw':'ttw';
+  var base=cs==='wtw'?wtw:co2,fx=cc==='USD'?fxU:1;
+  var custom={key:'custom',label:'自定义碳价',amount:cp*base*fx,nativeAmount:cp*base,nativeUnit:cc,
+    applicable:true,rows:[
+      ['排放口径',cs==='wtw'?'WtW CO₂eq':'TtW CO₂'],
+      ['计算基数',base.toFixed(1)+' t'],
+      ['自设碳价',cp.toFixed(2)+' '+cc+'/t'],
+      ['汇率（如美元）',cc==='USD'?fxU.toFixed(2)+' CNY/USD':'—']],
+    formula:'自设碳价 × '+(cs==='wtw'?'WtW CO₂eq':'TtW CO₂')+' × 汇率',
+    note:'通用试算口径，不代表任何现行法定税负。'};
+
+  var ceaP=num(i.ceaPrice,90);
+  var cea={key:'cea',label:'中国全国碳市场（参照）',amount:ceaP*co2,nativeAmount:ceaP*co2,nativeUnit:'CNY',
+    applicable:true,rows:[['排放口径','TtW CO₂'],['计算基数',co2.toFixed(1)+' tCO₂'],['CEA 价格',ceaP.toFixed(2)+' CNY/t']],
+    formula:'TtW CO₂ × CEA 价',note:'全国碳市场目前不覆盖航运，此项仅作价格量级参照，不是应缴义务。'};
+
+  var routes=[eu,imo,custom,cea],primary=routes[0];
+  for(var p=0;p<routes.length;p++){if(routes[p].applicable){primary=routes[p];break}}
+
+  return {error:null,mainFuelLabel:mf.label,auxFuelLabel:af.label,mainFuelT:mt,auxFuelT:at,
+    co2Ttw:co2,co2eqWtw:wtw,energyMJ:energy,gfi:gfi,trips:trips,cargoPerTrip:cargo,annualCargo:annualCargo,
+    routes:routes,primary:primary,
+    disclaimer:'本工具为内部预研估算，非核查报告或履约申报结果；法规状态与价格随政策、市场变化，使用前请核对最新官方文本与成交价。'};
+}
+function money(v){if(!isFinite(v))return '—';var a=Math.abs(v);
+  if(a>=1e8)return (v/1e8).toFixed(2)+' 亿';if(a>=1e4)return (v/1e4).toFixed(2)+' 万';return v.toFixed(0)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+/* ============ 表单 ============ */
+function initSelects(){
+  var a=['mainFuelKey','auxFuelKey'];
+  a.forEach(function(id){var el=document.getElementById(id);
+    FUELS.forEach(function(f){var o=document.createElement('option');o.value=f.key;o.textContent=f.label;el.appendChild(o)});
+    el.value=id==='mainFuelKey'?'hfo':'hfo';
+  });
+  [['customCurrency','CNY'],['customScope','ttw']].forEach(function(p){
+    var box=document.getElementById(p[0]);
+    box.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click',function(){box.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on')});
+    });
+  });
+}
+function val(id){return document.getElementById(id).value}
+function segVal(id){return document.getElementById(id).querySelector('button.on').dataset.v}
+function getInput(){
+  return {mainFuelT:val('mainFuelT'),mainFuelKey:val('mainFuelKey'),auxFuelT:val('auxFuelT'),auxFuelKey:val('auxFuelKey'),
+    euRoute:val('euRoute'),euYear:val('euYear'),euaPrice:val('euaPrice'),eurCny:val('eurCny'),
+    imoTargetKey:val('imoTargetKey'),imoCustomGfi:val('imoCustomGfi'),tier1Price:val('tier1Price'),
+    tier2Price:val('tier2Price'),usdCny:val('usdCny'),customPrice:val('customPrice'),
+    customCurrency:segVal('customCurrency'),customScope:segVal('customScope'),ceaPrice:val('ceaPrice'),
+    tripsPerYear:val('tripsPerYear'),cargoTonsPerTrip:val('cargoTonsPerTrip')};
+}
+
+/* ============ 渲染结果 ============ */
+function calculate(){
+  var r=calcTax(getInput());
+  if(r.error){toast(r.error);return}
+  var p=r.primary,imo=r.routes[1];
+  var html='';
+  html+='<div class="hero-result"><div class="lbl">'+esc(p.label)+' · 折合人民币（年度）</div>';
+  html+='<div class="amt">¥ '+money(p.amount)+'</div>';
+  html+='<div class="native">原币口径：'+(p.nativeUnit==='CNY'?'¥ '+p.nativeAmount.toFixed(0):p.nativeAmount.toFixed(2)+' '+p.nativeUnit)+'</div>';
+  html+='<div class="note">'+esc(p.note)+'</div></div>';
+
+  html+='<div class="stats">';
+  html+=stat('TtW CO₂',r.co2Ttw.toFixed(0),'t/年');
+  html+=stat('WtW CO₂eq',r.co2eqWtw.toFixed(0),'t/年');
+  html+=stat('WtW 强度',r.gfi.toFixed(2),'gCO₂eq/MJ');
+  html+=stat('年度能量',(r.energyMJ/1e6).toFixed(1),'TJ');
+  html+='</div>';
+
+  html+='<div class="imo"><div class="top"><strong>IMO 净零框架：'+(imo.isDeficit?'赤字 · 需购单位':'盈余 · 可产生单位')+'</strong>';
+  html+='<span class="badge '+(imo.isDeficit?'warn':'good')+'">'+(imo.isDeficit?'赤字':'盈余')+'</span></div>';
+  html+='<div class="row"><span>强度差额折算</span><b>'+Math.abs(imo.deficit).toFixed(0)+' tCO₂eq</b></div>';
+  html+='<div class="fine">盈余单位能否变现取决于最终文本与 Fund 机制，账面价值仅作上界情景。</div></div>';
+
+  html+='<div class="routes-title"><h2>四种口径对比</h2><span>年度口径 · 人民币折算</span></div>';
+  r.routes.forEach(function(x){
+    html+='<div class="route'+(x.key===p.key?' primary':'')+'">';
+    html+='<div class="rh"><span class="nm">'+esc(x.label)+'</span>';
+    if(x.key===p.key)html+='<span class="tag p">主口径</span>';
+    if(!x.applicable)html+='<span class="tag na">不适用</span>';
+    html+='</div>';
+    html+='<div class="amt"><span class="cur">¥</span><span class="v">'+money(x.amount)+'</span>'+
+      '<span class="native">'+(x.nativeUnit==='CNY'?'¥ '+x.nativeAmount.toFixed(0):x.nativeAmount.toFixed(2)+' '+x.nativeUnit)+'</span></div>';
+    x.rows.forEach(function(kv){html+='<div class="kv"><span>'+esc(kv[0])+'</span><span>'+esc(kv[1])+'</span></div>'});
+    html+='<div class="formula"><b>计算式</b>'+esc(x.formula)+'</div>';
+    html+='<div class="rnote">'+esc(x.note)+'</div></div>';
+  });
+
+  html+='<div class="details"><h2 style="margin-bottom:10px">计算输入与中间量</h2>';
+  html+=detail('主机燃油',r.mainFuelT.toFixed(0)+' t（'+r.mainFuelLabel+'）');
+  html+=detail('辅机燃油',r.auxFuelT.toFixed(0)+' t（'+r.auxFuelLabel+'）');
+  html+=detail('TtW CO₂',r.co2Ttw.toFixed(1)+' t');
+  html+=detail('WtW CO₂eq',r.co2eqWtw.toFixed(1)+' t');
+  html+=detail('WtW 强度',r.gfi.toFixed(2)+' gCO₂eq/MJ');
+  html+=detail('年航次 / 单航次载货',r.trips.toFixed(0)+' / '+r.cargoPerTrip.toFixed(0)+' t');
+  if(r.trips>0)html+=detail('主口径每航次成本','¥ '+money(p.amount/r.trips));
+  if(r.annualCargo>0)html+=detail('主口径单位货成本','¥ '+(p.amount/r.annualCargo).toFixed(2)+' /t 货');
+  html+='</div>';
+  html+='<div class="calc-bar"><button class="btn btn-ghost" onclick="showPanel(\'history\')">查看本地记录</button></div>';
+
+  document.getElementById('resultCol').innerHTML=html;
+  saveRecord(getInput(),r);
+}
+function stat(k,v,u){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="u">'+u+'</div></div>'}
+function detail(k,v){return '<div class="kv"><span>'+k+'</span><span>'+v+'</span></div>'}
+
+/* ============ 本地记录 ============ */
+var KEY='carbon_tax_records_v1';
+function readAll(){try{var v=localStorage.getItem(KEY);return v?JSON.parse(v):[]}catch(e){return[]}}
+function writeAll(r){try{localStorage.setItem(KEY,JSON.stringify(r));return true}catch(e){toast('本地存储写入失败');return false}}
+function saveRecord(input,r){
+  var rec={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),createdAt:Date.now(),
+    input:input,summary:{mainFuel:r.mainFuelLabel+' '+r.mainFuelT.toFixed(0)+' t',
+      co2Ttw:r.co2Ttw.toFixed(0),gfi:r.gfi.toFixed(1),primaryLabel:r.primary.label,
+      primaryAmount:money(r.primary.amount)},routes:r.routes};
+  var a=readAll();a.unshift(rec);if(a.length>100)a=a.slice(0,100);writeAll(a);updateCount();
+}
+function updateCount(){document.getElementById('histCount').textContent=readAll().length}
+function renderHistory(){
+  var a=readAll(),box=document.getElementById('histList');
+  if(!a.length){box.innerHTML='<div class="empty"><div class="ic">○</div><p>还没有记录，完成一次测算后会自动保存在这里。</p></div>';return}
+  box.innerHTML='';
+  a.forEach(function(rec){
+    var s=rec.summary||{},pr=(rec.routes||[]).find(function(x){return x.key==='euets'&&x.applicable})||rec.routes[0];
+    var d=new Date(rec.createdAt),pad=function(n){return n<10?'0'+n:''+n};
+    var el=document.createElement('div');el.className='hist-item';
+    el.innerHTML='<div class="h"><span class="date">'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</span>'+
+      '<button class="del" onclick="delRecord(\''+rec.id+'\')">删除</button></div>'+
+      '<div class="b"><span class="nm">'+esc(pr?pr.label:s.primaryLabel||'-')+'</span><span class="v">¥ '+money(pr?pr.amount:0)+'</span></div>'+
+      '<div class="meta">'+esc(s.mainFuel||'-')+' · TtW CO₂ '+(s.co2Ttw||'-')+' t · WtW '+(s.gfi||'-')+' gCO₂eq/MJ</div>';
+    box.appendChild(el);
+  });
+}
+function delRecord(id){if(!confirm('确定删除这条记录吗？'))return;writeAll(readAll().filter(function(x){return x.id!==id}));renderHistory();updateCount()}
+function clearRecords(){if(!confirm('确定清空全部本地记录吗？此操作不可撤销。'))return;writeAll([]);renderHistory();updateCount();toast('已清空')}
+function exportRecords(){
+  var a=readAll();if(!a.length){toast('暂无可导出的记录');return}
+  var data={exportedAt:new Date().toISOString(),source:'carbon-tax-web',records:a};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var url=URL.createObjectURL(blob),a2=document.createElement('a');
+  a2.href=url;a2.download='carbon-tax-records-'+Date.now()+'.json';a2.click();
+  setTimeout(function(){URL.revokeObjectURL(url)},1000);toast('已导出 '+a.length+' 条记录');
+}
+function showPanel(name){
+  document.getElementById('panel-input').classList.toggle('hidden',name!=='input');
+  document.getElementById('panel-history').classList.toggle('hidden',name!=='history');
+  if(name==='history')renderHistory();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+var toastTimer=null;
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2200)}
+
+initSelects();updateCount();
+</script>
+</body>
+</html>
