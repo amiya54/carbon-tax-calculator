@@ -1,0 +1,33 @@
+<view class="page">
+    <view class="hero">
+        <text class="eyebrow">LOCAL RECORDS</text>
+        <text class="title">本地测算记录</text>
+        <text class="subtitle">仅保存在当前设备，最多保留 100 条</text>
+    </view>
+
+    <view class="state-card" wx:if="{{empty}}">
+        <text class="state-icon">○</text>
+        <text class="state-title">还没有记录</text>
+        <text class="state-description">完成一次测算后，结果会自动保存在这里。</text>
+        <button class="primary-button" bindtap="goBack">去测算</button>
+    </view>
+
+    <view wx:else>
+        <view class="record-card" wx:for="{{records}}" wx:key="id">
+            <view class="record-head">
+                <text class="record-date">{{item.dateText}}</text>
+                <text class="delete" data-id="{{item.id}}" bindtap="onDelete">删除</text>
+            </view>
+            <view class="record-amount">
+                <text class="record-label">{{item.primaryLabel}}</text>
+                <text class="record-value">¥ {{item.primaryAmount}}</text>
+            </view>
+            <view class="record-row"><text>燃油</text><text>{{item.mainFuel}}</text></view>
+            <view class="record-row"><text>TtW CO₂</text><text>{{item.co2Text}} t/年</text></view>
+            <view class="record-row"><text>WtW 强度</text><text>{{item.gfiText}} gCO₂eq/MJ</text></view>
+        </view>
+
+        <button class="secondary-button" bindtap="onExport">导出记录</button>
+        <button class="danger-button" bindtap="onClear">清空全部记录</button>
+    </view>
+</view>
